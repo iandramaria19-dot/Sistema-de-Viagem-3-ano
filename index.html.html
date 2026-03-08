@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Viagem 3° Ano 2026</title>
+
+<style>
+
+*{
+box-sizing:border-box;
+}
+
+body{
+font-family:'Segoe UI',Arial,sans-serif;
+background:linear-gradient(135deg,#042d63,#0b4fa3);
+margin:0;
+padding:30px;
+color:#333;
+}
+
+h1{
+text-align:center;
+color:white;
+margin-bottom:30px;
+}
+
+.container{
+max-width:1200px;
+margin:auto;
+display:grid;
+gap:25px;
+}
+
+.card{
+background:white;
+padding:25px;
+border-radius:16px;
+box-shadow:0 10px 30px rgba(0,0,0,0.15);
+}
+
+.card h2,.card h3{
+margin-top:0;
+color:#042d63;
+}
+
+.inputs{
+display:flex;
+flex-wrap:wrap;
+gap:10px;
+}
+
+input,select{
+padding:10px;
+border-radius:8px;
+border:1px solid #ccc;
+font-size:14px;
+flex:1;
+}
+
+button{
+padding:10px 16px;
+border:none;
+border-radius:8px;
+background:#0b4fa3;
+color:white;
+font-weight:bold;
+cursor:pointer;
+transition:0.25s;
+}
+
+button:hover{
+background:#042d63;
+transform:translateY(-2px);
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:15px;
+}
+
+th{
+background:#042d63;
+color:white;
+padding:12px;
+}
+
+td{
+padding:10px;
+border-bottom:1px solid #eee;
+}
+
+tr:hover{
+background:#f6f8fc;
+}
+
+.pendente{
+color:#d00000;
+font-weight:bold;
+}
+
+.confirmado{
+color:#1a9e3a;
+font-weight:bold;
+}
+
+.login{
+max-width:300px;
+margin:auto;
+display:flex;
+flex-direction:column;
+gap:10px;
+}
+
+#mensagem{
+margin-top:10px;
+color:#1a9e3a;
+font-weight:bold;
+}
+
+.resumo-card{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:20px;
+}
+
+.total-box{
+background:#f4f7ff;
+padding:20px;
+border-radius:12px;
+text-align:center;
+}
+
+.total-box h2{
+margin:0;
+color:#042d63;
+}
+
+.total-valor{
+font-size:28px;
+font-weight:bold;
+color:#0b4fa3;
+margin-top:5px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>VIAGEM 3° ANO 2026</h1>
+
+<div class="container">
+
+<div class="card">
+
+<h2>Registrar Pagamento</h2>
+
+<div class="inputs">
+
+<select id="aluno"></select>
+
+<input type="number" id="valor" placeholder="Valor pago">
+
+<input type="text" id="descricao" placeholder="Ex: parcela março">
+
+<button onclick="registrar()">Registrar</button>
+
+</div>
+
+<p id="mensagem"></p>
+
+</div>
+
+<div class="card">
+
+<h3>Painel do Administrador</h3>
+
+<div id="loginAdmin" class="login">
+
+<input type="password" id="senha" placeholder="Senha do administrador">
+
+<button onclick="login()">Entrar</button>
+
+</div>
+
+<div id="painelAdmin" style="display:none;">
+
+<table>
+
+<thead>
+<tr>
+<th>Aluno</th>
+<th>Parcela</th>
+<th>Valor</th>
+<th>Status</th>
+<th>Ação</th>
+</tr>
+</thead>
+
+<tbody id="listaPagamentos"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<div class="card resumo-card">
+
+<div class="total-box">
+<h2>Total arrecadado</h2>
+<div class="total-valor" id="totalArrecadado">R$ 0</div>
+</div>
+
+<div class="total-box">
+<h2>Pagamentos confirmados</h2>
+<div class="total-valor" id="totalPagamentos">0</div>
+</div>
+
+</div>
+
+<div class="card">
+
+<table>
+
+<thead>
+<tr>
+<th>Alunos</th>
+<th>Total Confirmado</th>
+</tr>
+</thead>
+
+<tbody id="resumo"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+import { getDatabase, ref, push, onValue, update } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-database.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyDHMOTvLKyoEqtUGt-NmsQ4bW6SqD8CLyQ",
+authDomain: "viagem-3-ano-40696.firebaseapp.com",
+databaseURL: "https://viagem-3-ano-40696-default-rtdb.firebaseio.com",
+projectId: "viagem-3-ano-40696",
+storageBucket: "viagem-3-ano-40696.firebasestorage.app",
+messagingSenderId: "611402167458",
+appId: "1:611402167458:web:0d2f3245ec60ab78bc13fb"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const senhaAdmin="3ano2026"
+
+const alunos=[
+"Iandra","Raquel","Larissa","Sophia","Angelina","João Ricardo","Bia","Camila","Ryan",
+"Maurício","Cristiano","Gabriel","Mateus","Yasmin","Julia","Gabrielly","Fernanda",
+"Kauã","Cristóvão","Kayron","Aida","Sammia","TESTE"
+]
+
+let pagamentos=[]
+
+const selectAluno=document.getElementById("aluno")
+
+alunos.forEach(a=>{
+let op=document.createElement("option")
+op.value=a
+op.text=a
+selectAluno.appendChild(op)
+})
+
+onValue(ref(db,"pagamentos"),snapshot=>{
+
+pagamentos=[]
+
+snapshot.forEach(child=>{
+pagamentos.push({
+id:child.key,
+...child.val()
+})
+})
+
+mostrar()
+
+})
+
+window.registrar=function(){
+
+let aluno=document.getElementById("aluno").value
+let valor=document.getElementById("valor").value
+let descricao=document.getElementById("descricao").value
+
+if(!valor){
+alert("Digite o valor")
+return
+}
+
+push(ref(db,"pagamentos"),{
+aluno:aluno,
+valor:parseFloat(valor),
+descricao:descricao,
+status:"pendente"
+})
+
+document.getElementById("mensagem").innerText="Pagamento registrado!"
+
+document.getElementById("valor").value=""
+document.getElementById("descricao").value=""
+
+}
+
+window.confirmar=function(id){
+
+update(ref(db,"pagamentos/"+id),{
+status:"confirmado"
+})
+
+}
+
+function mostrar(){
+
+const lista=document.getElementById("listaPagamentos")
+lista.innerHTML=""
+
+pagamentos.forEach(p=>{
+
+let tr=document.createElement("tr")
+
+tr.innerHTML=`
+<td>${p.aluno}</td>
+<td>${p.descricao}</td>
+<td>R$ ${p.valor}</td>
+<td class="${p.status}">${p.status}</td>
+<td>${p.status=="pendente"?`<button onclick="confirmar('${p.id}')">Confirmar</button>`:""}</td>
+`
+
+lista.appendChild(tr)
+
+})
+
+gerarResumo()
+
+}
+
+function gerarResumo(){
+
+const resumo=document.getElementById("resumo")
+resumo.innerHTML=""
+
+alunos.forEach(a=>{
+
+let total=pagamentos
+.filter(p=>p.aluno==a && p.status=="confirmado")
+.reduce((s,p)=>s+p.valor,0)
+
+let tr=document.createElement("tr")
+
+tr.innerHTML=`
+<td>${a}</td>
+<td>R$ ${total.toFixed(2)}</td>
+`
+
+resumo.appendChild(tr)
+
+})
+
+let totalGeral=pagamentos
+.filter(p=>p.status=="confirmado")
+.reduce((s,p)=>s+p.valor,0)
+
+let totalPagamentos=pagamentos
+.filter(p=>p.status=="confirmado").length
+
+document.getElementById("totalArrecadado").innerText="R$ "+totalGeral.toFixed(2)
+document.getElementById("totalPagamentos").innerText=totalPagamentos
+
+}
+
+window.login=function(){
+
+let senha=document.getElementById("senha").value
+
+if(senha==senhaAdmin){
+
+document.getElementById("loginAdmin").style.display="none"
+document.getElementById("painelAdmin").style.display="block"
+
+}else{
+alert("Senha incorreta")
+}
+
+}
+
+</script>
+
+</body>
+</html>
